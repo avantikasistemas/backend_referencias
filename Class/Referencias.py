@@ -164,52 +164,40 @@ class Referencias:
 
             # Guardar las referencias en la base de datos
             refs = self.querys.guardar_referencias(referencias)
-            
-            if not refs["encontrados"] and refs["insertados"] > 0 and refs["anulados"]:
-                mensaje = f"""Referencias guardadas con éxito. \n
-                    Las siguientes referencias existen pero están anuladas: \n
-                    {', '.join(refs['anulados'])}
-                """
-                return self.tools.output(200, mensaje)
 
-            if refs["encontrados"] and refs["insertados"] > 0:
-                mensaje = f"""
-                    Referencias guardadas con éxito. \n
-                    Las siguientes referencias ya existen: \n
-                    {', '.join(refs['encontrados'])}"""
-                return self.tools.output(200, mensaje)
-            
-            if not refs["encontrados"] and not refs["insertados"] > 0 and refs["anulados"]:
-                mensaje = f"""
-                    No hay referencias para guardar.\n
-                    Las siguientes referencias existen pero están anuladas: \n
-                    {', '.join(refs['anulados'])}
-                """
-                return self.tools.output(200, mensaje)
-            
-            if refs["encontrados"] and not refs["insertados"] > 0 and refs["anulados"]:
-                mensaje = f"""No se insertaron nuevas referencias. \n
-                Las siguientes referencias ya existen: \n
-                {', '.join(refs['encontrados'])} \n
-                Las siguientes referencias existen pero están anuladas: \n
-                {', '.join(refs['anulados'])}
-                """
-                return self.tools.output(200, mensaje)
-            
-            if refs["encontrados"] and not refs["insertados"] > 0 and not refs["anulados"]:
-                mensaje = f"""No se insertaron nuevas referencias. \n
-                Las siguientes referencias ya existen: \n
-                {', '.join(refs['encontrados'])}
-                """
-                return self.tools.output(200, mensaje)
+            insertados  = refs["insertados"]
+            encontrados = refs["encontrados"]
+            anulados    = refs["anulados"]
+            fallidos    = refs["fallidos"]
 
-            return self.tools.output(
-                200, 
-                f"""Referencias insertadas: {refs["insertados"]}. \n
-                Referencias existentes: {', '.join(refs['encontrados'])} \n
-                Referencias anuladas: {', '.join(refs['anulados'])}
-                """
-            )
+            partes = []
+
+            if insertados > 0:
+                partes.append(f"Referencias insertadas: {insertados}.")
+
+            if encontrados:
+                partes.append(
+                    f"Las siguientes referencias ya existen y no se insertaron: {', '.join(encontrados)}."
+                )
+
+            if anulados:
+                partes.append(
+                    f"Las siguientes referencias existen pero están anuladas: {', '.join(anulados)}."
+                )
+
+            if fallidos:
+                detalle_fallidos = ', '.join(
+                    [f"{f['codigo']} ({f['error']})" for f in fallidos]
+                )
+                partes.append(
+                    f"Las siguientes referencias no pudieron insertarse por error: {detalle_fallidos}."
+                )
+
+            if not partes:
+                partes.append("No hay referencias nuevas para guardar.")
+
+            mensaje = "\n".join(partes)
+            return self.tools.output(200, mensaje)
 
         except CustomException as e:
             traceback.print_exc()
